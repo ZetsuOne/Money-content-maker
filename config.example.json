@@ -1,8 +1,11 @@
 {
   "model": "",
   "mcp_id": "mcp/sqlite-rag",
-  "setting": "Warhammer 40,000",
-  "series": "",
+  "setting": "",
+  "series": "Вся база",
   "script_words": "450",
-  "shot_duration": "5-8"
+  "shot_duration": "5-10",
+  "api_key": "",
+  "project_dir": "",
+  "skip_audit": false
 }

@@ -17,11 +17,12 @@ env/
 
 # Local app state (created at runtime)
 config.json
+lm_token.txt
 output/
+projects/
 
-# PyInstaller
+# PyInstaller / installer output
 *.manifest
-*.spec
 *.exe
 
 # IDE / OS

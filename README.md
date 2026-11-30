@@ -1,101 +1,95 @@
-# Lore-to-Video
+# Money content maker
 
-Универсальный десктопный пайплайн: **завязка → сценарий по базе знаний → аудит канона → видеопромпты** (Wan / LTX и аналоги).
+**Language:** English | [Русский](README_RU.md)
 
-Сеттинг не зашит в код: он задаётся полем в GUI и содержимым базы знаний, подключённой через MCP в [LM Studio](https://lmstudio.ai/).
+Desktop pipeline: **premise → knowledge-base script → canon audit → video prompts** for any text-to-video generator.
 
-Стек — **чистый Python (stdlib only)**: `tkinter`, `urllib`, `json`, `subprocess`, `threading`, `pathlib`, `argparse`. Удобно собирать в один `.exe` через PyInstaller.
+The setting is not hard-coded. You choose it in the window, and facts come from the knowledge base connected through MCP in [LM Studio](https://lmstudio.ai/).
 
-## Требования
+The window is a local page on `127.0.0.1`. It opens in Edge or Chrome. The program itself is pure Python from the standard library.
 
-- Python 3.10+
-- Запущенный LM Studio с локальным API (`http://localhost:1234`)
-- MCP-интеграция базы знаний (по умолчанию `mcp/sqlite-rag`) с инструментами:
+## Requirements
+
+- Windows
+- For a source run: Python 3.10+
+- LM Studio with the local API (`http://localhost:1234`)
+- An MCP knowledge base (default `mcp/sqlite-rag`) with:
   - `search_knowledge_base`
   - `list_series`
 
-## Быстрый старт
+## Install
+
+Run `Money content maker Setup.exe`. It installs per user into `%LocalAppData%\Programs\Money content maker` and adds a Start menu shortcut. No administrator rights.
+
+Settings, the API token, and generated projects stay in that folder. They are created on first launch and are not part of this repository.
+
+## Run from source
 
 ```bash
 cd Money-content-maker
 python app.py
 ```
 
-Опционально скопируйте пример настроек:
+Optional settings file:
 
 ```bash
 copy config.example.json config.json
 ```
 
-На Windows в PowerShell также можно: `Copy-Item config.example.json config.json`.
+PowerShell: `Copy-Item config.example.json config.json`.
 
-## Пайплайн (3 этапа)
+## Pipeline
 
-| Этап | Кнопка в GUI | Результат в `output/` |
-|------|----------------|------------------------|
-| 1 | Сгенерировать черновик (RAG) | `draft.md` |
-| 2 | Аудит канона (фактчекер) | `audit_report.json`, `canon_script.md` |
-| 3 | Раскадровка → видеопромпты | `video_prompts.json`, `video_prompts.txt` |
+Each video gets its own folder: `projects/YYYY-MM-DD_HHMMSS_topic/`.
 
-Модули обмениваются файлами через папку `output/`. Этапы 2 и 3 запускаются отдельными процессами (удобно для сборки в `.exe`).
+| Stage | Button | Files |
+|------|--------|-------|
+| 1 | Draft | `draft.md` |
+| 2 | Canon audit, then **Confirm changes** | `audit_report.json`, then `canon_script.md` |
+| 3 | Video prompts | `video_prompts.json`, `video_prompts.txt`, `clean_prompts_en.txt`, `voiceover_ru.txt` |
 
-### Роли LLM
+The audit is split into parts of about 100 words so a short context window can still check the whole script. Fixes are written into the canon only after confirmation. **Open folder** reveals the current project in Explorer.
 
-1. **Сценарист по базе знаний** — пишет закадровый текст с опорой на `search_knowledge_base`.
-2. **Архивариус-фактчекер** — дробит черновик на утверждения и помечает `TRUE` / `HERESY` / `UNVERIFIED`; для ошибок показывает **БЫЛО → СТАЛО** + источник из базы.
-3. **Режиссёр визуальной раскадровки** — переводит лор в физические EN-промпты по формуле:
+### LLM roles
 
-```text
-[Shot & Camera movement] + [Subject & physical motion] + [Environment & lighting]
-```
+1. **Screenwriter** — voice-over grounded in `search_knowledge_base`.
+2. **Archivist** — checks facts against the database and marks them `TRUE`, `HERESY`, or `UNVERIFIED`. Errors are shown as **was → became** plus a source quote.
+3. **Storyboard director** — one English paragraph per shot: Camera, Location, Characters, Action. Character names are not copied into the prompt.
 
-## Настройки GUI (сохраняются в `config.json`)
+## Settings
 
-- **Модель LM Studio** — пусто = текущая загруженная модель
-- **MCP ID** — например `mcp/sqlite-rag`
-- **Сеттинг / Вселенная** — контекст для промптов (напр. `Warhammer 40,000`)
-- **Серия / Цикл** — опционально; список можно подтянуть кнопкой «Загрузить циклы из БД» (`list_series`)
-- **Размер сценария (слов)** — пресеты `150` / `450` / `800` или своё число
-- **Длительность 1 сцены (сек)** — `5-8` (короткие шоты), `15-30`, `60-180`, `300` (крупные сцены с таймкодами) или свой диапазон
+Saved in `config.json` next to the program. `config.example.json` in this repository is empty of personal values.
 
-## CLI
+- **LM Studio model** — empty means the model loaded right now
+- **MCP ID** — for example `mcp/sqlite-rag`
+- **API token** — optional; otherwise `LM_STUDIO_API_KEY` or a local `lm_token.txt`
+- **Setting / universe**
+- **Series** — one cycle, or **Whole database**
+- **Script size** — 150 / 450 / 800, or any word count from 50
+- **Shot length** — `5-10`, `10-20`, a number of seconds, or a range such as `8-12`
 
-```bash
-# Аудит канона
-python check_lore.py --draft output/draft.md --model "" --mcp mcp/sqlite-rag --setting "My Setting"
+## Not in the GitHub repository
 
-# Раскадровка
-python make_prompts.py --canon output/canon_script.md --shot-duration 5-8 --setting "My Setting"
-```
+These paths are local and must stay that way:
 
-Внутри собранного `.exe` те же этапы доступны через:
+- `config.json` — your model, setting, and last project
+- `lm_token.txt` — LM Studio token
+- `projects/` and `output/` — generated scripts and prompts
+- `dist/`, `build/`, and `*.exe` — built programs, including the installer
 
-```text
-app.exe --worker check ...
-app.exe --worker prompts ...
-```
-
-## Сборка в .exe
+## Build
 
 ```bash
 pip install pyinstaller
-pyinstaller --onefile --windowed app.py
+pyinstaller --noconfirm "MoneyContentMaker.spec"
 ```
 
-Готовый бинарник появится в `dist/`.
-
-## Структура
+The portable program is `dist/Money content maker.exe`. The installer is compiled with [Inno Setup](https://jrsoftware.org/isinfo.php):
 
 ```text
-Money-content-maker/
-├── app.py                 # tkinter GUI + оркестрация этапов
-├── check_lore.py          # этап 2: фактчек + rewrite канона
-├── make_prompts.py        # этап 3: видеопромпты
-├── config.example.json    # пример настроек
-├── config.json            # локальные настройки (не в git)
-└── output/                # артефакты пайплайна (не в git)
+ISCC.exe installer.iss
 ```
 
-## Лицензия
+## License
 
-Пока не указана — добавьте `LICENSE` перед публичным релизом, если нужно.
+[MIT](LICENSE). Copyright (c) 2026 ZetsuOne.
